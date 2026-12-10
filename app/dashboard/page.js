@@ -6,6 +6,7 @@ import ProtectedRoute from "@/app/auth/ProtectedRoute";
 import Link from "next/link";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { formatPrice, formatPriceNumber } from "@/app/lib/formatCurrency";
+import { getApiBaseUrl } from "@/app/lib/apiBase";
 
 function DashboardPage() {
   const { user, logout } = useAuth();
@@ -110,9 +111,7 @@ function DashboardPage() {
     }
 
     // Get the correct API URL
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL
-      ? process.env.NEXT_PUBLIC_API_URL.replace("/api", "")
-      : "http://localhost:4000";
+    const apiUrl = getApiBaseUrl();
 
     // Create a form and submit it (instead of fetch)
     const form = document.createElement("form");

@@ -5,6 +5,12 @@
 **Scope:** `/app` directory  
 **Status:** Comprehensive Analysis Complete
 
+> **Historical snapshot.** This audit predates the 2026-11-18 migration. The
+> Railway URLs it quotes have been replaced with env-driven
+> `PAYMENT_CALLBACK_BASE` / same-origin `/api` calls, and the production stack is
+> now Azure App Service F1 + DocumentDB + S3 + Cloudflare. See
+> [docs/architecture-options.md](docs/architecture-options.md).
+
 ---
 
 ## TABLE OF CONTENTS

@@ -21,9 +21,10 @@ router.post("/cart", async (req, res) => {
         ? "https://parsswim.dev"
         : "http://localhost:3000";
     const backendUrl =
-      process.env.NODE_ENV === "production"
-        ? "https://parsswim-backend-production.up.railway.app"
-        : "http://localhost:4000";
+      process.env.PAYMENT_CALLBACK_BASE ||
+      (process.env.NODE_ENV === "production"
+        ? "https://parsswim.dev/api"
+        : "http://localhost:4000");
 
     let params = {
       merchant_id: "12345678-1234-1234-1234-123456789012",

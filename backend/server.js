@@ -50,14 +50,20 @@ app.use(cookieParser());
 // });
 
 // ✅ CORS Configuration - FIXED FOR PRODUCTION
+const defaultOrigins = [
+  "https://parsswim.dev",
+  "https://www.parsswim.dev",
+  "https://parsswim-web.azurewebsites.net",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+];
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || defaultOrigins.join(","))
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
+
 const corsOptions = {
   origin: function (origin, callback) {
-    const allowedOrigins = [
-      "https://parsswim.dev",
-      "https://www.parsswim.dev",
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
-    ];
 
     // Allow requests with no origin (like mobile apps or Postman)
     if (!origin) return callback(null, true);
@@ -141,7 +147,7 @@ app.use(passport.session());
 // });
 
 // ✅ Health Check Routes
-app.get("/", (req, res) => {
+const healthHandler = (req, res) => {
   res.json({
     success: true,
     message: "ParsSwim API is running!",
@@ -150,7 +156,9 @@ app.get("/", (req, res) => {
     database:
       mongoose.connection.readyState === 1 ? "connected" : "disconnected",
   });
-});
+};
+app.get("/", healthHandler);
+app.get("/health", healthHandler);
 
 // ✅ Auth AND Admin Routes (using Passport)
 app.use("/auth", require("./routes/auth"));
@@ -242,9 +250,7 @@ app.post("/dashboard/pay", async (req, res) => {
     const params = {
       merchant_id: "12345678-1234-1234-1234-123456789012",
       amount: amount,
-      callback_url: isProduction
-        ? "https://parsswim-backend-production.up.railway.app/dashboard/paycallback"
-        : "http://localhost:4000/dashboard/paycallback",
+      callback_url: `${process.env.PAYMENT_CALLBACK_BASE || (isProduction ? "https://parsswim.dev/api" : "http://localhost:4000")}/dashboard/paycallback`,
       description: "Charge account balance - sandbox test",
     };
 

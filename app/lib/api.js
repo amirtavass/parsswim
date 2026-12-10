@@ -1,24 +1,6 @@
 // lib/api.js
 import axios from "axios";
-
-// Dynamic API URL detection
-const getApiBaseUrl = () => {
-  if (typeof window !== "undefined") {
-    const hostname = window.location.hostname;
-
-    if (hostname === "localhost" || hostname === "127.0.0.1") {
-      return "http://localhost:4000";
-    } else if (hostname === "parsswim.dev" || hostname === "www.parsswim.dev") {
-      return "https://parsswim.dev/api";
-    } else {
-      // For other deployments
-      return process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
-    }
-  } else {
-    // Server-side fallback
-    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
-  }
-};
+import { getApiBaseUrl } from "./apiBase";
 
 // Create axios instance with proper configuration
 export const api = axios.create({

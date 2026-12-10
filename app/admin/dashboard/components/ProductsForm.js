@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { getApiBaseUrl } from "@/app/lib/apiBase";
 
 function ProductForm({ editingProduct, onClose, onSuccess }) {
   const [formData, setFormData] = useState({
@@ -16,9 +17,7 @@ function ProductForm({ editingProduct, onClose, onSuccess }) {
   const fileInputRef = useRef(null);
 
   // Get API URL dynamically
-  const getApiUrl = () => {
-    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
-  };
+  const getApiUrl = () => getApiBaseUrl();
 
   const handleImageUpload = async (file) => {
     if (!file) return null;

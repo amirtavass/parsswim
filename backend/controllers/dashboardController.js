@@ -19,7 +19,7 @@ module.exports = new (class DashboardController extends controller {
       let params = {
         merchant_id: "12345678-1234-1234-1234-123456789012",
         amount: req.body.amount,
-        callback_url: "http://localhost:4000/paycallback",
+        callback_url: `${process.env.PAYMENT_CALLBACK_BASE || (process.env.NODE_ENV === "production" ? "https://parsswim.dev/api" : "http://localhost:4000")}/paycallback`,
         description: "charging balance - sandbox test",
       };
 

@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 :root {
+  /* Self-hosted fonts (bundled by @fontsource) */
+  --font-poppins: "Poppins", sans-serif;
+  --font-vazirmatn: "Vazirmatn", sans-serif;
+
   /* Light mode */
   --primary: #1e40af;
   --primary-light: #3b82f6;

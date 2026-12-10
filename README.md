@@ -4,7 +4,11 @@ A comprehensive full-stack web application for swimming instructors built with *
 
 ## 🌐 Live Demo
 
-**Main Website**: [https://parsswim.dev/](https://parsswim.dev/)
+**Main Website**: [https://parsswim.dev/](https://parsswim.dev/) (Cloudflare
+Worker cutover pending)
+
+**Current Azure preview**:
+[https://parsswim-web.azurewebsites.net/](https://parsswim-web.azurewebsites.net/)
 
 ## 🎯 About
 
@@ -77,7 +81,7 @@ Pars Swim is a complete swimming instruction management platform that combines p
 - **Framework**: Next.js 15 (App Router)
 - **Styling**: Tailwind CSS
 - **Language**: Multi-language support (English/Persian)
-- **Font**: Vazirmatn (Persian) + Inter (English)
+- **Font**: Vazirmatn (Persian) + Poppins (English), self-hosted via @fontsource
 - **Icons**: React Icons
 - **State Management**: React Query + Context API
 - **HTTP Client**: Axios
@@ -94,51 +98,67 @@ Pars Swim is a complete swimming instruction management platform that combines p
 
 ### Infrastructure
 
-- **Frontend Hosting**: Vercel
-- **Backend Hosting**: Railway
-- **Database**: MongoDB Atlas
-- **File Storage**: Railway Volume Storage
-- **Domain**: Custom domain with SSL
+- **Hosting**: Azure App Service **F1 (Free, Linux, Node 22)** in Italy North — Next.js and Express in one app via PM2
+- **Database**: **Azure DocumentDB Free Tier** (MongoDB-compatible), Switzerland North
+- **File Storage**: **AWS S3** (`eu-north-1`) through a provider-agnostic S3 layer
+- **DNS / TLS / proxy**: **Cloudflare** (Worker host-rewrite to the App Service, free)
+- **Cost**: ~$0/month (App Service F1 and DocumentDB free; S3 pennies)
+
+See [docs/architecture-options.md](docs/architecture-options.md) for the deployed
+architecture and [docs/important-details.md](docs/important-details.md) for
+operational details.
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 
-- Node.js 18+
-- MongoDB (local or Atlas)
-- npm, yarn, or pnpm
+- Node.js 20+ (production runs Node 22 on App Service)
+- A MongoDB-compatible database (local MongoDB, DocumentDB, or Atlas)
+- npm
+
+### Repository layout
+
+This repository is a monorepo: the Next.js frontend is at the root and the
+Express API is in `backend/`.
+
+```bash
+git clone https://github.com/amirtavass/arman-portfolio.git
+cd arman-portfolio
+npm install                 # installs frontend + backend deps (postinstall)
+```
 
 ### Backend Setup
 
-1. Clone the repository:
+1. Install dependencies (if not already installed by the root `postinstall`):
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/parsswim-backend.git
-cd parsswim-backend
+npm --prefix backend ci
 ```
 
-2. Install dependencies:
-
-```bash
-npm install
-```
-
-3. Create `.env` file:
+2. Create `backend/.env` (see `backend/.env.example`):
 
 ```bash
 MONGODB_URL=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
 PORT=4000
 NODE_ENV=development
+SESSION_SECRET=your_session_secret
+COOKIE_SECRET=your_cookie_secret
+# Optional: S3 storage (otherwise local disk is used)
+S3_REGION=eu-north-1
+S3_UPLOADS_BUCKET=parsswim-uploads-amir
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...
+S3_PUBLIC_BASE_URL=https://parsswim-uploads-amir.s3.eu-north-1.amazonaws.com
 ```
 
-4. Seed the database (optional):
+3. Seed the database (optional):
 
 ```bash
+cd backend
 node database-seeder.js
 ```
 
-5. Start the server:
+4. Start the API:
 
 ```bash
 npm run dev
@@ -146,34 +166,23 @@ npm run dev
 
 ### Frontend Setup
 
-1. Clone the frontend repository:
-
-```bash
-git clone https://github.com/YOUR_USERNAME/parsswim-frontend.git
-cd parsswim-frontend
-```
-
-2. Install dependencies:
-
-```bash
-npm install
-```
-
-3. Configure environment variables:
+1. Configure `.env.local`:
 
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:4000
-# or for production:
-NEXT_PUBLIC_API_URL=https://parsswim-backend-production.up.railway.app
 ```
 
-4. Run the development server:
+2. Run the development server:
 
 ```bash
 npm run dev
 ```
 
-5. Open [http://localhost:3000](http://localhost:3000) to view the application.
+3. Open [http://localhost:3000](http://localhost:3000) to view the application.
+
+> In production the frontend calls the API on the same origin: Next rewrites
+> `/api/*` and `/uploads/*` to Express, so `NEXT_PUBLIC_API_URL` is not needed
+> (and should stay unset).
 
 ## 📱 Application Structure
 
@@ -232,26 +241,24 @@ Backend API Routes:
 
 ## 🚀 Deployment
 
-### Frontend (Vercel)
+Production runs as a single Linux **Azure App Service F1 (Free)** app that owns
+both Next.js and Express (`pm2-runtime`), backed by **Azure DocumentDB Free
+Tier** and **AWS S3**, fronted by **Cloudflare**.
 
-```bash
-npm run build
-# Deploy to Vercel
+```powershell
+# Build the deployment zip and deploy (Oryx builds on the host)
+powershell -ExecutionPolicy Bypass -File scripts\deploy-appservice.ps1
 ```
 
-### Backend (Railway)
+- App: `parsswim-web` (plan `parsswim-plan-free-it`, Italy North, Node 22)
+- Health: `https://parsswim-web.azurewebsites.net/api/health`
+- Database: `MONGODB_URL` must include the database name (`/parsswim`)
+- Images: uploaded to S3 via `node scripts/migrate-uploads-to-s3.js`
+- Custom domain: Cloudflare Worker host-rewrite (F1 does not support custom
+  domains); add a 5-minute cron ping to `/api/health` to avoid cold starts
 
-```bash
-# Connect Railway CLI
-railway login
-railway deploy
-```
-
-### Database (MongoDB Atlas)
-
-- Set up MongoDB Atlas cluster
-- Configure network access and users
-- Update connection strings
+Full runbook: [docs/important-details.md](docs/important-details.md) and
+[docs/objectives.md](docs/objectives.md).
 
 ## 📊 Performance Optimizations
 

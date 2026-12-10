@@ -9,6 +9,7 @@ import Image from "next/image";
 import { MdDelete, MdAdd, MdRemove } from "react-icons/md";
 import { useLanguage } from "../contexts/LanguageContext";
 import { formatPrice, formatPriceNumber } from "@/app/lib/formatCurrency";
+import { getApiOrigin } from "@/app/lib/apiBase";
 
 // Helper function to get proper image URL
 const getImageUrl = (imagePath) => {
@@ -19,9 +20,7 @@ const getImageUrl = (imagePath) => {
 
   // If it's an upload path, prepend the API URL dynamically
   if (imagePath.startsWith("/uploads")) {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL
-      ? process.env.NEXT_PUBLIC_API_URL.replace("/api", "")
-      : "http://localhost:4000";
+    const apiUrl = getApiOrigin();
     return `${apiUrl}${imagePath}`;
   }
 

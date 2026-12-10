@@ -2,7 +2,13 @@
 
 ## Overview
 
-Your database currently stores prices in **Toman scale** (e.g., 500000 for 500k Toman), but your frontend now displays them in **GBP**. Without updating the database, prices will be displayed incorrectly (e.g., £500,000 instead of £50).
+Your database stores prices in **Toman scale** (e.g., 500000 for 500k Toman), but
+the frontend displays them in **GBP**. Without updating the data, prices appear
+incorrectly (e.g., £500,000 instead of £50).
+
+Production database: **Azure DocumentDB Free Tier** (MongoDB-compatible), DB
+`parsswim`. The connection string lives in the `MONGODB_URL` App Setting and must
+include the database name (`/parsswim`).
 
 ## Option 1: Update All Prices Manually (Admin Dashboard)
 
@@ -33,9 +39,10 @@ const Class = require("./models/class");
 
 async function migratePrices() {
   try {
-    // Connect to MongoDB
+    // Connect to MongoDB (backend uses MONGODB_URL; include the DB name,
+    // e.g. .../parsswim?tls=true&... for Azure DocumentDB)
     await mongoose.connect(
-      process.env.MONGODB_URI || "mongodb://localhost:27017/parsswim",
+      process.env.MONGODB_URL || "mongodb://localhost:27017/parsswim",
     );
     console.log("Connected to MongoDB");
 
@@ -80,6 +87,10 @@ cd backend
 node migrate-prices.js
 ```
 
+> If you run it against production, set `MONGODB_URL` to the DocumentDB
+> connection string (with `/parsswim`) and make sure your current public IP is in
+> the DocumentDB firewall.
+
 ## Option 3: Verify Migration with MongoDB Compass
 
 If you have MongoDB Compass installed:
@@ -98,8 +109,8 @@ If you have MongoDB Compass installed:
 
 - **Backup your database** first!
   ```bash
-  # Export your database
-  mongodump --uri "your_mongodb_uri" --out ./backup
+  # Export your database (DocumentDB needs the DB name in the URI)
+  mongodump --uri "your_mongodb_uri/parsswim" --gzip --out ./backup
   ```
 
 ### Exchange Rate Reference
@@ -125,7 +136,7 @@ If something goes wrong, restore from your backup:
 
 ```bash
 # Restore your database
-mongorestore --uri "your_mongodb_uri" ./backup
+mongorestore --uri "your_mongodb_uri/parsswim" --gzip ./backup
 ```
 
 ## Support

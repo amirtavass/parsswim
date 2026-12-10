@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-- Node.js 18+ installed
-- MongoDB running locally (or Docker)
+- Node.js 20+ installed (production App Service runs Node 22)
+- MongoDB-compatible database (local MongoDB, Docker, or Azure DocumentDB)
 - npm installed
 
 ---
@@ -26,11 +26,13 @@ mongod
 docker run -d -p 27017:27017 --name parsswim-mongo mongo:latest
 ```
 
-### Option C: Using MongoDB Atlas (Cloud)
+### Option C: Using Azure DocumentDB (production-like free tier)
 
-- Create free account at https://www.mongodb.com/cloud/atlas
-- Create a cluster and get connection string
-- Update `MONGODB_URL` in `.env.local`
+- Production uses Azure DocumentDB Free Tier (MongoDB-compatible), DB `parsswim`
+- Get the connection string from the `MONGODB_URL` App Setting
+- The URI must include the database name (`/parsswim?tls=true&...`)
+- Add your public IP to the DocumentDB firewall before connecting
+- Alternatively use MongoDB Atlas M0 for local experiments
 
 ---
 
@@ -104,7 +106,7 @@ npm run dev
 ### Expected Output:
 
 ```
-▲ Next.js 14.2.3
+▲ Next.js 15.1
   - Local: http://localhost:3000
 ```
 
@@ -165,7 +167,14 @@ Once login is working:
 2. ✅ Add classes and products through admin interface
 3. ✅ Test checkout flow
 4. ✅ Test user registration
-5. ✅ Then deploy to DigitalOcean
+5. ✅ Deploy to Azure App Service:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy-appservice.ps1
+```
+
+In production the frontend and API are on the same origin: Next rewrites `/api/*`
+and `/uploads/*` to Express, so `NEXT_PUBLIC_API_URL` is not required there.
 
 ---
 

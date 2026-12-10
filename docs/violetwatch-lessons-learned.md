@@ -73,6 +73,16 @@ platform-level.
 
 - **Region:** only a fixed list; UK was blocked. Everything was built in
   `germanywestcentral`. Check `az account list-locations` before planning.
+  - **ParsSwim (2026-11-18):** the same subscription's `sys.regionrestriction`
+    allows only `switzerlandnorth`, `germanywestcentral`, `polandcentral`,
+    `italynorth`, `austriaeast`. The policy is a Microsoft-managed system
+    assignment: `az policy assignment update/delete` fails with
+    `UnauthorizedApplicationId`. Plan region availability *inside* that list.
+- **F1 quota is per region.** ParsSwim hit `Current Limit (F1 App Service
+  instances): 1` in `germanywestcentral` (VioletWatch uses it) and `0` in
+  `switzerlandnorth`/`polandcentral`; `italynorth` and `austriaeast` accepted a new
+  F1 plan. Create the plan in an allowed region where the quota is free, and keep
+  compute/DB regions independent.
 - **Azure SQL free meter** is **Standard S0 (10 DTU)** (31 days/month), not
   GeneralPurpose serverless. Switching from `GP_S_Gen5_1` failed with
   `InvalidMaxSizeTierCombination` until `--max-size 250GB` was added. Serverless
@@ -155,12 +165,29 @@ Reuse for ParsSwim after every deploy and after cutover:
    resolver.
 6. No secrets or build artifacts in the pushed tree.
 
-## 8. Mapping to ParsSwim
+## 8. Mapping to ParsSwim (actual outcome, 2026-11-18)
 
 - Same Windows/encoding/zip/Cloudflare/secret playbook; no .NET/MSBuild steps.
-- Node 20 on the droplet vs Node 24 locally: pin the engine per environment.
+- **Azure F1 + Cloudflare Worker was adopted for ParsSwim** and is live at
+  `parsswim-web.azurewebsites.net` (Italy North, Node 22). It is a single App
+  Service app running Next.js + Express via `pm2-runtime`; `/api` and `/uploads`
+  are Next rewrites, so everything is same-origin.
+- **Node:** use a runtime the platform still offers (`NODE:22-lts`); Node 20 is no
+  longer in `az webapp list-runtimes`. `bcrypt` was bumped to 6 (prebuilt
+  binaries) to avoid native compiles during the Oryx build.
+- **No `next/font/google`:** the Oryx build failed fetching Google Fonts
+  (`next/font` loader `TypeError: Cannot read properties of null`). Self-host
+  fonts with `@fontsource/*`; this also helps users in Iran.
+- **Oryx deploy can exceed the CLI timeout:** `az webapp deploy` may return a 504
+  while the build continues. Poll `/api/health` or
+  `az webapp log deployment list` before retrying; a full deploy is ~8–12 min on
+  F1.
+- **DB name matters:** Azure DocumentDB/Mongo URIs must include `/parsswim`
+  before the query string, otherwise Mongoose silently uses the `test` database.
+- **Database replacement:** MongoDB Atlas credits were exhausted, so ParsSwim uses
+  **Azure DocumentDB Free Tier** (`switzerlandnorth`, 32 GB, MongoDB-compatible).
+  Mongoose 7 and `connect-mongo` work; the free tier has no backup/restore, so
+  keep `mongodump` exports in S3.
 - LocalStack needs Docker: use WSL 2 + Docker Engine (free) or a Linux VM; the
   Student plan supplies the license/auth token. Plan the S3 code path so it
   works identically against LocalStack, real S3, MinIO or Cloudflare R2.
-- Azure F1 + Cloudflare Worker is proven and $0/month; it is the safest
-  production target for a Next.js + Express stack of this size.

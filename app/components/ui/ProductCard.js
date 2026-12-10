@@ -5,6 +5,7 @@ import { useCart } from "@/app/contexts/CartContext";
 import { useState } from "react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { formatPrice } from "@/app/lib/formatCurrency";
+import { getApiOrigin } from "@/app/lib/apiBase";
 
 function ProductCard({ product }) {
   const { addToCart } = useCart();
@@ -35,9 +36,7 @@ function ProductCard({ product }) {
 
     if (imageSrc.startsWith("/uploads/")) {
       // Dynamically determine API URL based on environment
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL
-        ? process.env.NEXT_PUBLIC_API_URL.replace("/api", "")
-        : "http://localhost:4000";
+      const apiUrl = getApiOrigin();
 
       return `${apiUrl}${imageSrc}`;
     }
